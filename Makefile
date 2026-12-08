@@ -4,7 +4,12 @@ run:
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
+data:
+	python scripts/download_data.py
+
 check:
 	python scripts/check_data.py
 
-.PHONY: run setup check
+all: data check run
+
+.PHONY: run setup data check all

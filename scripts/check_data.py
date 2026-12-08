@@ -15,18 +15,18 @@ YEARS = [2023, 2024, 2025, 2026]
 
 # Kolumny wymagane (dowolna z nazw alternatywnych) – zgodne z notatnikiem
 REQUIRED = {
-    "MainBranch": ["MainBranch"],
+    "MainBranch": ["MainBranch", "CodeMain"],
     "Employment": ["Employment"],
-    "RemoteWork": ["RemoteWork", "Remote", "WorkRemote"],
-    "EdLevel": ["EdLevel", "EducationLevel"],
-    "DevType": ["DevType"],
+    "RemoteWork": ["RemoteWork", "WorkSetting", "Remote", "WorkRemote"],
+    "EdLevel": ["EdLevel", "Education", "EducationLevel"],
+    "DevType": ["DevType", "Role"],
     "OrgSize": ["OrgSize", "CompanySize"],
     "Country": ["Country"],
     "Currency": ["Currency"],
-    "CompTotal": ["CompTotal"],
+    "CompTotal": ["CompTotal", "Compensation"],
     "ConvertedCompYearly": ["ConvertedCompYearly", "ConvertedComp"],
-    "LanguageHaveWorkedWith": ["LanguageHaveWorkedWith", "LanguageWorkedWith"],
-    "DatabaseHaveWorkedWith": ["DatabaseHaveWorkedWith", "DatabaseWorkedWith"],
+    "LanguageHaveWorkedWith": ["LanguageHaveWorkedWith", "LanguagesHaveWorkedWith", "LanguageWorkedWith"],
+    "DatabaseHaveWorkedWith": ["DatabaseHaveWorkedWith", "DatabasesHaveWorkedWith", "DatabaseWorkedWith"],
     "AISelect": ["AISelect", "AIUse", "AISelectUse"],
     "Staż (YearsCodePro lub WorkExp)": ["YearsCodePro", "WorkExp", "YearsWorkExp"],
 }

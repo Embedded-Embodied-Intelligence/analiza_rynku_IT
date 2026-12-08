@@ -27,36 +27,47 @@ Covers post-pandemic remote work shifts, AI adoption impact, FP-Growth tech stac
 
 ```mermaid
 flowchart LR
-    A[("Raw SO surveys<br/>2023–2026")] --> B["Schema audit<br/>canonical variables + aliases<br/>WorkExp proxy validation"]
-    B --> C["Filtering<br/>19 European countries,<br/>professionals, full-time / B2B"]
-    C --> D["Cleaning<br/>FX gap repair (2024),<br/>2–98% percentiles per country & year"]
+    A[("Raw SO surveys<br/>2023–2026<br/>234,715 rows")] --> B["Schema audit<br/>20 canonical variables, 9 aliases<br/>WorkExp proxy r = 0.94"]
+    B --> C["Filtering<br/>19 European countries,<br/>professionals, full-time / B2B<br/>61,559 rows"]
+    C --> D["Cleaning<br/>2024 FX gap repair (+3,957 salaries),<br/>2–98% percentiles per country & year<br/>41,963 rows"]
     D --> E["Act II · Statistics<br/>χ², Kruskal-Wallis,<br/>Mann-Whitney + effect sizes"]
-    D --> F["Act III · FP-Growth<br/>tech-stack rules<br/>first vs. last year"]
-    D --> G["Acts IV–V · ML<br/>salary regression,<br/>HighEarner classification"]
+    D --> F["Act III · FP-Growth<br/>tech-stack rules<br/>2023 vs. 2026"]
+    D --> G["Acts IV–V · ML<br/>regression R² = 0.49,<br/>classification ROC-AUC = 0.80"]
 ```
 
-## Highlights (reference run)
-
-Numbers from the reference execution of the notebook on the full survey files. Every number in the notebook itself is computed live, so re-running it may give slightly different values.
+## Key findings
 
 | | |
 |---|---|
-| Data funnel | **234,715** raw responses → **59,574** European professionals → **41,714** clean rows |
-| Data quality fix | Stack Overflow stopped converting local salaries to USD after `ResponseId` 41,188 in the 2024 file → **3,634** salaries (**30.2%** of the 2024 cohort) recovered with empirical exchange rates |
-| Experience harmonisation | `YearsCodePro` was dropped in newer editions; `WorkExp` validated as a proxy: **r = 0.942** (n = 25,463) |
-| Salaries over time | median **+12.7% in USD** but only **+4.8% in EUR** – most of the "growth" is a weaker dollar (EUR/USD 1.071 → ~1.14–1.16) |
-| Regression | Ridge **R² ≈ 0.41** vs. HistGradientBoosting **R² ≈ 0.49** – realistic for self-reported pay, no data leakage |
-| Classification | `HighEarner` (above country-year median): **ROC-AUC ≈ 0.80** |
+| **Data funnel** | **234,715** raw responses → **61,559** European professionals → **41,963** clean rows (66–73% retention in every year) |
+| **Schema drift** | The 2026 questionnaire was redesigned (`CodeMain`, `WorkSetting`, `Education`, `Role`, `Compensation`, …) – handled by an alias map (9 mappings). `YearsCodePro` was dropped in 2025+, `WorkExp` validated as a proxy: **r = 0.942** (n = 25,679) |
+| **Data-quality bug found** | In the 2024 file Stack Overflow stopped converting local salaries to USD after `ResponseId` **41,188** → **3,957** salaries (**29.4%** of 2024 salaries) recovered with empirical exchange rates |
+| **Remote work (H1)** | No mass return to the office – a shift from **remote (36% → 30%)** to **hybrid (53% → 61%)**; in-person stays at ~10%. Significant but weak (Cramér's V = 0.07) |
+| **Salaries (H2)** | Median **+12.7% in USD** but only **+6.2% in EUR** – about half of the "growth" is a weaker dollar (EUR/USD 1.07 → 1.14–1.16) |
+| **AI (H3)** | Adoption **41% → 88%**, but the pay gap is negligible (median +2.5%, r = 0.02) |
+| **Tech ecosystems (H4)** | Microsoft stack (C#, SQL Server, PowerShell, Azure) and PHP/MariaDB web stack with lift ≈ 4; PHP stack strengthens in 2026 |
+| **Regression (H5)** | Ridge **R² = 0.41** vs. HistGradientBoosting **R² = 0.49** (MAE ≈ 19.4k USD); country and experience dominate |
+| **Classification (H5)** | `HighEarner` (above country-year median): RandomForest **ROC-AUC = 0.80**; experience is the key driver |
+
+<p align="center">
+  <img src="figures/4_1_tryb_pracy_chi2.png" width="49%" alt="Remote work mix 2023–2026">
+  <img src="figures/4_2_place_w_czasie.png" width="49%" alt="Salaries over time, USD vs EUR">
+</p>
+<p align="center">
+  <img src="figures/3_3_luka_walutowa_decyle.png" width="49%" alt="2024 currency conversion gap">
+  <img src="figures/6_3_waznosc_cech_regresja.png" width="49%" alt="Permutation importance">
+</p>
 
 ## Repository structure
 
 ```text
-eu-tech-compensation-trends-2023-2026/
-├── analiza_rynku_it_2023_2026.ipynb   # main notebook (Polish) – the presentation itself
+analiza_rynku_IT/
+├── analiza_rynku_it_2023_2026.ipynb   # main notebook (Polish), executed – the presentation itself
 ├── data/
-│   └── README.md                      # how to download results_2023.csv … results_2026.csv
-├── figures/                           # charts saved by the notebook (generated on run)
+│   └── README.md                      # data sources, file names, schema changes
+├── figures/                           # charts saved by the notebook
 ├── scripts/
+│   ├── download_data.py               # downloads the 4 survey files + SHA-256 check
 │   └── check_data.py                  # verifies data files (size, Git LFS pointers, columns)
 ├── runbook.md                         # project plan, requirements and defence script (Polish)
 ├── requirements.txt
@@ -67,32 +78,29 @@ eu-tech-compensation-trends-2023-2026/
 ## How to run
 
 ```bash
-git clone https://github.com/KanadischeMaus/eu-tech-compensation-trends-2023-2026.git
-cd eu-tech-compensation-trends-2023-2026
+git clone https://github.com/Embedded-Embodied-Intelligence/analiza_rynku_IT.git
+cd analiza_rynku_IT
 
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 1. download the four survey files into data/ (see data/README.md)
-python scripts/check_data.py
-
-# 2. run the whole notebook top to bottom (charts land in figures/)
-make run          # = jupyter nbconvert --to notebook --execute --inplace analiza_rynku_it_2023_2026.ipynb
+make all      # = download data (~600 MB) → check files → execute the notebook (~1 min)
 ```
 
-Runs comfortably on an 8 GB laptop (MacBook Pro M1): only ~20 columns are loaded per file (`usecols`), and memory is released after concatenation.
+Runs comfortably on an 8 GB laptop (MacBook Pro M1): only ~20 columns are loaded per file (`usecols`), the merged frame takes ~240 MB.
 
 ## Methodological notes
 
 - **Repeated cross-sections, not a panel.** `ResponseId` restarts every year; we compare populations, not individuals.
+- **Exact matching of categories.** "Developer by profession" is matched exactly (the substring also appears in *"…but am **not** a developer by profession"*); technology flags use exact list membership (*Java* ≠ *JavaScript*).
+- **Common technology vocabulary.** In 2026 the platform question also covers package managers and build tools (npm, NuGet, Cargo…), so rules are mined on technologies present in both compared years.
 - **Unknown ≠ dropped.** Optional questions get an explicit `Unknown` category, so rows with valid salaries stay in the analysis; tests on remote work or AI exclude `Unknown`.
 - **No leakage.** `CompTotal`, `Currency` and derived columns are never used as model features.
-- **Exact technology matching.** Tech flags use exact list membership (substring matching would count *JavaScript* as *Java*).
 
 ## Data & license
 
-Data: [Stack Overflow Annual Developer Survey](https://survey.stackoverflow.co/), licensed under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). Raw CSV files are **not** included in this repository.
+Data: [Stack Overflow Annual Developer Survey](https://survey.stackoverflow.co/) ([archive](https://github.com/StackExchange/Survey/tree/main/packages/archive)), licensed under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). Raw CSV files are **not** included in this repository.
 Code: MIT License – see [LICENSE](LICENSE).
 
-**Author:** Kamil Piejko · [GitHub @KanadischeMaus](https://github.com/KanadischeMaus) · ORCID [0009-0009-6785-8232](https://orcid.org/0009-0009-6785-8232)
+**Author:** Kamil Piejko · ORCID [0009-0009-6785-8232](https://orcid.org/0009-0009-6785-8232)

@@ -1,7 +1,7 @@
 # RUNBOOK PROJEKTOWY: Język Python w analizie danych
 
 **Tytuł projektu (na listę):** *Analiza czynników kształtujących wynagrodzenia i tryb pracy w branży IT (2023–2026)*
-**Nazwa repozytorium GitHub:** `eu-tech-compensation-trends-2023-2026`
+**Repozytorium GitHub:** `Embedded-Embodied-Intelligence/analiza_rynku_IT`
 **Opis repozytorium GitHub:** `End-to-end data analysis & ML study of the European IT job market (2023–2026) based on Stack Overflow Developer Surveys. Covers post-pandemic remote work shifts, AI adoption impact, FP-Growth tech stack rules, and salary prediction (Regression & Classification).`
 **Tagi (About):** `python`, `data-analysis`, `machine-learning`, `scikit-learn`, `pandas`, `association-rules`, `fp-growth`, `stackoverflow-survey`, `eda`, `statistical-analysis`
 **Źródło danych:** Stack Overflow Annual Developer Survey – edycje 2023, 2024, 2025, 2026 (pliki `results.csv` / `survey_results_public.csv` oraz `schema.csv`).
@@ -37,24 +37,25 @@ Zgodnie z wytycznymi prowadzącego projekt musi spełniać następujące kryteri
 
 ### 2.1. Co pobrać
 
-Z każdego rocznika 2023, 2024, 2025 i 2026 pobierz **pełny** plik z odpowiedziami (`results.csv` w archiwum GitHub lub `survey_results_public.csv` z portalu <https://survey.stackoverflow.co/>) i zapisz jako `data/results_YYYY.csv`. Ze słownika pytań wystarczy `schema.csv` z 2026 r. → `data/schema_2026.csv`. Szczegóły: [`data/README.md`](data/README.md).
+Najprościej: `make data` (= `python scripts/download_data.py`) – skrypt pobiera z oficjalnego archiwum [StackExchange/Survey](https://github.com/StackExchange/Survey/tree/main/packages/archive) pełne pliki z lat 2023–2026 (w 2023–2025 `results.csv`, w 2026 `survey_results_public.csv`) oraz słownik `survey_results_schema.csv` z 2026 r., zapisuje je jako `data/results_YYYY.csv` i `data/schema_2026.csv` i sprawdza sumy SHA-256. Szczegóły: [`data/README.md`](data/README.md).
 
-- Każdy plik `results_YYYY.csv` waży ok. 80–200 MB; plik ~1 KB to wskaźnik Git LFS – pobierz ponownie przez *Download raw file*.
+- Każdy plik `results_YYYY.csv` waży ok. 115–155 MB; plik ~1 KB to wskaźnik Git LFS, a nie dane.
 - Nie pobieraj `json/`, `site/` ani `survey.pdf`.
-- Kontrola: `python scripts/check_data.py`.
+- Kontrola: `make check` (= `python scripts/check_data.py`).
 
 **Dlaczego okno 2023–2026, a nie starsze lata?** Edycja 2023 jako pierwsza zawiera blok pytań o AI (`AISelect`, `AISent`), a od 2023 r. schemat kolumn jest niemal bliźniaczy. Starsze edycje (≤ 2022) nie mają pytań o AI i używają innych nazw kolumn (np. `ConvertedComp`, `LanguageWorkedWith`).
 
 ### 2.2. Struktura repozytorium
 
 ```text
-eu-tech-compensation-trends-2023-2026/
+analiza_rynku_IT/
 ├── data/
 │   ├── README.md
 │   ├── results_2023.csv … results_2026.csv   <-- ignorowane przez Git
 │   └── schema_2026.csv                        <-- ignorowane przez Git
 ├── figures/                                   <-- wykresy zapisywane przez notatnik
-├── scripts/check_data.py
+├── scripts/download_data.py                 <-- pobranie danych + kontrola SHA-256
+├── scripts/check_data.py                    <-- kontrola plików i kolumn
 ├── analiza_rynku_it_2023_2026.ipynb           <-- główny notatnik (prezentacja na obronie)
 ├── README.md                                  <-- strona projektu (portfolio)
 ├── runbook.md                                 <-- ten dokument
@@ -129,14 +130,14 @@ Komórka konfiguracyjna (rozdział 0 notatnika) ustawia `warnings.filterwarnings
 Źródłem prawdy jest notatnik `analiza_rynku_it_2023_2026.ipynb`; poniżej to, co trzeba umieć uzasadnić na obronie.
 
 ### Rozdział 2 – wczytanie i harmonizacja
-- Słownik `CANONICAL`: zmienna kanoniczna → lista możliwych nazw w kolejnych edycjach (np. `RemoteWork` / `Remote`, `AISent` / `AISentiment`). Mapa audytu (Styler): czerwone tło = alias, szare = brak kolumny.
+- Słownik `CANONICAL`: zmienna kanoniczna → lista możliwych nazw w kolejnych edycjach. Ankieta 2026 jest przebudowana: `CodeMain`, `WorkSetting`, `Education`, `Role`, `Compensation`, `LanguagesHaveWorkedWith`, `DatabasesHaveWorkedWith`, `CloudPlatHaveWorkedWith`, `AISentiment` – razem 9 mapowań przez alias. Mapa audytu (Styler): czerwone tło = alias, szare = brak kolumny.
 - Asercje: wszystkie zmienne wymagane obecne w każdym roczniku; staż dostępny w każdym roku (`YearsCodePro` albo `WorkExp`).
 - `pd.read_csv(..., usecols=…)` + znacznik `Year` + `pd.concat` + `del` / `gc.collect()`.
 
 ### Rozdział 3 – filtrowanie i czyszczenie
-- **Filtry:** `MainBranch` zawiera „developer by profession”; `Employment` = pełny etat / kontrakt / freelance (także samo „Employed” z nowszych edycji, bez części etatu); 19 krajów Europy (Polska, Niemcy, UK, Francja, Holandia, Hiszpania, Włochy, Szwecja, Szwajcaria, Austria, Belgia, Dania, Finlandia, Irlandia, Norwegia, Portugalia, Czechy, Rumunia, Ukraina). Nazwy krajów ujednolicone (`United Kingdom of Great Britain and Northern Ireland` → `United Kingdom`, `Czechia` → `Czech Republic`); asercja obecności każdego kraju w każdym roku.
+- **Filtry:** profesjonaliści = **dokładnie** „I am a developer by profession” (2023–2025, `MainBranch`) albo „I create code as a primary part of my job” (2026, nowe pytanie `CodeMain`) – dopasowanie po fragmencie łapałoby też „…but am not a developer by profession”; `Employment` = pełny etat / kontrakt / freelance (także samo „Employed” z nowszych edycji, bez części etatu); 19 krajów Europy (Polska, Niemcy, UK, Francja, Holandia, Hiszpania, Włochy, Szwecja, Szwajcaria, Austria, Belgia, Dania, Finlandia, Irlandia, Norwegia, Portugalia, Czechy, Rumunia, Ukraina). Nazwy krajów ujednolicone (`United Kingdom of Great Britain and Northern Ireland` → `United Kingdom`, `Czechia` → `Czech Republic`); asercja obecności każdego kraju w każdym roku.
 - **Staż:** „Less than 1 year” → 0,5, „More than 50 years” → 51, wartości > 51 → brak. W nowszych edycjach brak `YearsCodePro` → **zamiennik `WorkExp` zwalidowany korelacją Pearsona** na osobach, które odpowiedziały na oba pytania (wykres hexbin).
-- **Kategorie:** `RemoteCategory` (Remote / Hybrid / In-person; „Your choice – very flexible” = Hybrid), `AI_Status` (Uses AI / Plans to use AI / No AI), `OrgSizeCat`, `EdCat`. Braki = jawna kategoria `Unknown` (nie usuwamy wierszy).
+- **Kategorie:** `RemoteCategory` (Remote / Hybrid / In-person; „Your choice – very flexible” = Hybrid), `AI_Status` (Uses AI / Plans to use AI / No AI; w 2026 `AISelect` to pytanie wielokrotnego wyboru o narzędzia AI – dowolne narzędzie = Uses AI, „I don’t use AI tools” = No AI), `OrgSizeCat` („Less than 20 employees” = 2–19), `EdCat`. Braki = jawna kategoria `Unknown` (nie usuwamy wierszy).
 - **Luka walutowa 2024:** wykres % pensji bez przeliczenia na USD wg decyla `ResponseId` → od pewnego `ResponseId` Stack Overflow przestał przeliczać pensje. Naprawa: **empiryczny kurs** = mediana `ConvertedCompYearly / CompTotal` dla pary (rok, waluta); kontrola wiarygodności przez porównanie median w EUR.
 - **Anomalie:** twarde granice 6 000 – 500 000 USD + obcięcie 2% / 98% osobno dla każdej pary (kraj, rok). Bilans „przed / po” z retencją w każdym roczniku.
 
@@ -147,7 +148,7 @@ Komórka konfiguracyjna (rozdział 0 notatnika) ustawia `warnings.filterwarnings
 - **U Manna-Whitneya** Uses AI vs. No AI + korelacja rangowo-dwuseryjna; tabela median w przedziałach stażu (czy luka AI to nie efekt doświadczenia).
 
 ### Rozdział 5 – reguły asocjacyjne
-- Koszyk = języki + bazy danych + platformy chmurowe, `str.get_dummies(sep=';')`, technologie ze wsparciem ≥ 5%.
+- Koszyk = języki + bazy danych + platformy chmurowe, `str.get_dummies(sep=';')`, technologie ze wsparciem ≥ 5%. **Wspólny słownik**: tylko technologie obecne w obu porównywanych rocznikach (w 2026 pytanie o platformy obejmuje też npm, pip, NuGet, Cargo, Docker…).
 - FP-Growth (`min_support = 0,06`), reguły z `confidence ≥ 0,6`, sortowanie po Lift. Porównanie 2023 vs. 2026: reguły wspólne / nowe / zanikłe, wykres zmiany Lift.
 - Interpretacja miar: **support** – odsetek osób z daną kombinacją, **confidence** – $P(B \mid A)$, **lift** – ile razy częściej niż przy niezależności (Lift > 1 = dodatnie powiązanie, > 2,5 = bardzo silny ekosystem).
 
@@ -163,13 +164,18 @@ Komórka konfiguracyjna (rozdział 0 notatnika) ustawia `warnings.filterwarnings
 ### Rozdział 8 – podsumowanie
 - Tabela weryfikacji hipotez H1–H5 (liczby wyliczane automatycznie), wnioski, ograniczenia (dane deklaratywne, *self-selection bias*, powtarzane przekroje zamiast panelu, kursy walut), możliwe rozszerzenia.
 
-### Wyniki z przebiegu referencyjnego (punkt odniesienia)
-- Lejek: **234 715 → 59 574 → 41 714** wierszy; retencja w rocznikach 68,74–73,09%.
-- Proxy stażu: **r = 0,942** (n = 25 463).
-- Luka walutowa 2024: po `ResponseId` 41 188 brak przeliczeń → odzyskano **3 634** pensje (**30,15%** rocznika 2024).
+### Wyniki (wykonanie notatnika na pełnych danych, 8.12.2026)
+- Lejek: **234 715 → 61 559 → 41 963** wierszy; retencja w rocznikach 66,47–73,09%.
+- Audyt schematu: 20 zmiennych kanonicznych, **9 aliasów** (głównie ankieta 2026).
+- Proxy stażu: **r = 0,942** (n = 25 679).
+- Luka walutowa 2024: po `ResponseId` **41 188** brak przeliczeń → odzyskano **3 957** pensji (**29,38%** pensji z 2024 r.); EUR/USD z danych: 1,071 (2023), 1,074 (2024), 1,160 (2025), 1,137 (2026).
 - `Unknown`: 11,9% dla trybu pracy w 2025 r., 16,7% dla statusu AI w 2026 r.
-- Mediana płac: **+12,7% w USD**, ale **+4,8% w EUR** (EUR/USD z 1,071 do ~1,14–1,16).
-- Regresja: Ridge $R^2 \approx 0{,}41$, HistGradientBoosting $R^2 \approx 0{,}49$; klasyfikacja ROC-AUC ≈ **0,80**.
+- Tryb pracy: Remote 36,3% → 29,5%, Hybrid 52,7% → 61,0%, In-person ~9–13%; χ² = 401, V Craméra = 0,070.
+- Mediana płac: **+12,7% w USD**, ale **+6,2% w EUR** (Kruskal-Wallis H = 536, ε² = 0,013).
+- AI: udział „Uses AI” 41,3% → 87,9%; różnica median +2,5%, r = 0,018 (efekt znikomy).
+- Reguły: najsilniejsza 2023 – C#, HTML/CSS, Azure ⇒ JavaScript, SQL Server (lift 4,22); 2026 – HTML/CSS, MariaDB, SQL ⇒ JavaScript, PHP (lift 4,34).
+- Regresja: Ridge $R^2 = 0{,}412$, HistGradientBoosting $R^2 = 0{,}494$ (MAE ≈ 19 400 USD); ważność: kraj > staż > wielkość firmy.
+- Klasyfikacja: RandomForest ROC-AUC = **0,796** (LogisticRegression 0,764); kluczowa cecha: staż.
 
 ---
 
@@ -213,8 +219,8 @@ Zanim zmienisz notatnik `.ipynb`, wykonaj obowiązkowo te 4 kroki:
 
 Nie czytaj kodu linijka po linijce – prowadzący widzi go na ekranie. Opowiadaj historię, przewijając notatnik.
 
-1. **Minuta 1 – cel i dane:** spis treści i lejek. *„Połączyłem cztery edycje ankiety Stack Overflow (ok. 235 tys. odpowiedzi), odfiltrowałem pełnoetatowych profesjonalistów z 19 krajów Europy i wyczyściłem anomalie płacowe – zostało ok. 42 tys. obserwacji.”* Wspomnij, że to **powtarzane przekroje, a nie dane panelowe**.
-2. **Minuta 2 – jakość danych:** audyt schematu, proxy `WorkExp` (r ≈ 0,94) i **naprawa luki walutowej 2024** (ponad 3,6 tys. odzyskanych pensji). To najmocniejszy punkt pokazujący warsztat.
+1. **Minuta 1 – cel i dane:** spis treści i lejek. *„Połączyłem cztery edycje ankiety Stack Overflow (ok. 235 tys. odpowiedzi), odfiltrowałem pełnoetatowych profesjonalistów z 19 krajów Europy (ok. 62 tys.) i wyczyściłem anomalie płacowe – zostało ok. 42 tys. obserwacji.”* Wspomnij, że to **powtarzane przekroje, a nie dane panelowe**.
+2. **Minuta 2 – jakość danych:** audyt schematu, przebudowana ankieta 2026 (9 aliasów kolumn), proxy `WorkExp` (r ≈ 0,94) i **naprawa luki walutowej 2024** (prawie 4 tys. odzyskanych pensji). To najmocniejszy punkt pokazujący warsztat.
 3. **Minuta 3 – statystyka:** wykres trybu pracy ($\chi^2$ + V Craméra), płace w USD vs. EUR (*„wzrost w dolarach to w dużej mierze słabszy dolar”*), AI a płace (słaby efekt, korelacja ≠ przyczynowość).
 4. **Minuta 4 – reguły i modele:** 2 konkretne reguły o wysokim Lift; Ridge vs. HistGradientBoosting (*„R² ≈ 0,49 to realistyczny wynik dla ankiet – brak danych o pracodawcy, mieście i negocjacjach; R² ≈ 1 oznaczałoby wyciek danych”*); klasyfikator `HighEarner` z ROC-AUC ≈ 0,8.
 5. **Minuta 5 – wnioski:** tabela weryfikacji hipotez w rozdziale 8 i 4–6 wypunktowanych wniosków zamykających klamrą pytania ze wstępu.
